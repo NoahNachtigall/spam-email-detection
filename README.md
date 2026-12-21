@@ -27,7 +27,7 @@ The benchmark downloads data in memory and leaves `spam.csv` unchanged. Until th
 
 ![Confusion Matrix & Top Tokens](assets/confusion_and_tokens.png)
 
-*Full-data confusion matrix and the model's most spam-associated TF-IDF features.*
+*Row-normalized confusion matrix: each cell is a percentage of its true class, so each row sums to 100%. Right: the model's most spam-associated TF-IDF features.*
 
 ## Quickstart
 

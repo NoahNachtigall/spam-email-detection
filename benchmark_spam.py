@@ -99,23 +99,30 @@ def save_charts(results, full_model, full_vectorizer, full_metrics):
     )
     matrix_axis.set_facecolor(BG)
     matrix = full_metrics["confusion"]
-    image = matrix_axis.imshow(matrix, cmap="Blues")
+    row_totals = matrix.sum(axis=1, keepdims=True)
+    matrix_percent = np.divide(
+        matrix * 100,
+        row_totals,
+        out=np.zeros_like(matrix, dtype=float),
+        where=row_totals != 0,
+    )
+    image = matrix_axis.imshow(matrix_percent, cmap="Blues", vmin=0, vmax=100)
     matrix_axis.set_xticks([0, 1], ["Ham", "Spam"])
     matrix_axis.set_yticks([0, 1], ["Ham", "Spam"])
     matrix_axis.set_xlabel("Predicted label", color=FG)
     matrix_axis.set_ylabel("True label", color=FG)
-    matrix_axis.set_title("Confusion matrix", color=FG)
+    matrix_axis.set_title("Confusion matrix (%)", color=FG)
     matrix_axis.tick_params(colors=FG)
-    threshold = matrix.max() / 2
     for row in range(2):
         for column in range(2):
             matrix_axis.text(
-                column, row, f"{matrix[row, column]:,}",
+                column, row, f"{matrix_percent[row, column]:.1f}%",
                 ha="center", va="center",
-                color=FG if matrix[row, column] > threshold else "#111827",
+                color=FG if matrix_percent[row, column] > 50 else "#111827",
             )
     colorbar = fig.colorbar(image, ax=matrix_axis, fraction=0.046, pad=0.04)
     colorbar.ax.tick_params(colors=FG)
+    colorbar.set_label("Share of true class (%)", color=FG)
 
     spam_index = int(np.flatnonzero(full_model.classes_ == 1)[0])
     ham_index = int(np.flatnonzero(full_model.classes_ == 0)[0])
