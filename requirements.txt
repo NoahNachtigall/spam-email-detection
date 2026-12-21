@@ -3,3 +3,4 @@ joblib
 keyring
 pandas
 scikit-learn
+matplotlib

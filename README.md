@@ -1,54 +1,40 @@
 # Gmail Spam Filter
 
-A command-line spam classifier that scans unread Gmail messages and reports whether each looks like spam. It can optionally delete messages classified as spam.
+I built this project to automate Gmail spam filtering: it scans unread inbox messages, classifies them, and asks before deleting anything flagged as spam.
 
-## Requirements
+## How it works
 
-- Python 3.10 or newer
-- A Gmail account with IMAP enabled
-- Google 2-Step Verification and a Gmail App Password
-- An operating-system keyring service (for example, GNOME Keyring or KWallet on Linux)
+Email text is converted to English-stop-word-filtered TF-IDF features with `TfidfVectorizer`, then classified by `MultinomialNB`. The app saves the trained model and vectorizer locally. Gmail access uses IMAP; the app password is encrypted, with its key stored in the operating-system keyring.
 
-Use an App Password, not your normal Google password. Google only offers App Passwords for accounts that meet its security requirements; work or school accounts may have this feature disabled by an administrator.
+## Benchmark
 
-## Install
+[`benchmark_spam.py`](benchmark_spam.py) downloads the public [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) when the repository's `spam.csv` placeholder is detected. It uses the same vectorizer/classifier, a fixed 80/20 split (`random_state=42`), and nested, class-balanced training subsets. The held-out set contains 1,115 messages. The two confidence columns are class probabilities for a fixed obvious-spam email and a fixed normal email.
 
-From this directory, create and activate a virtual environment, then install the dependencies:
+The benchmark downloads data in memory and leaves `spam.csv` unchanged. Until that file contains a valid corpus, the Gmail app itself uses its small built-in demo fallback.
+
+| Training messages | Test accuracy | Spam precision | Spam recall | Obvious spam P(spam) | Normal email P(ham) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 50 | 86.64% | 0.00% | 0.00% | 28.62% | 90.88% |
+| 150 | 86.91% | 100.00% | 2.01% | 33.39% | 96.60% |
+| 500 | 90.85% | 100.00% | 31.54% | 61.50% | 99.01% |
+| 1,000 | 93.09% | 100.00% | 48.32% | 69.68% | 99.36% |
+| 3,000 | 96.59% | 100.00% | 74.50% | 84.62% | 99.74% |
+| 4,457 (all training data) | 97.85% | 100.00% | 83.89% | 90.50% | 99.83% |
+
+![Confidence & Accuracy Scaling](assets/confidence_scaling.png)
+
+*Obvious-spam probability and held-out accuracy as training data grows.*
+
+![Confusion Matrix & Top Tokens](assets/confusion_and_tokens.png)
+
+*Full-data confusion matrix and the model's most spam-associated TF-IDF features.*
+
+## Quickstart
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-On Windows, activate the environment with `.venv\Scripts\activate` instead.
-
-## Run
-
-```bash
+python benchmark_spam.py
 python main.py
 ```
 
-On the first run, enter your Gmail address and App Password when prompted. The password prompt does not display typed characters. The credentials are encrypted in `credentials.enc`; the encryption key is stored separately in your operating-system keyring. Later runs decrypt the saved credentials automatically.
-
-If the keyring is unavailable or locked, unlock/configure it and run the program again. Do not replace keyring storage with a key saved beside the encrypted file. To switch accounts, remove `credentials.enc` and run the program again. Removing that file does not revoke the Google App Password.
-
-## What it does
-
-- Scans unread messages in the Gmail inbox over IMAP.
-- Trains a Naive Bayes text classifier from `spam.csv` on the first run and saves the model locally.
-- Uses a small built-in sample dataset if `spam.csv` is missing, invalid, or does not contain both spam and ham examples. That fallback is only for trying the program; a real training dataset will classify better.
-- Asks before deleting messages it classified as spam.
-
-The classifier is a basic demonstration, not a reliable security filter. Review messages before deleting them.
-
-## Tests
-
-```bash
-python -m pip install pytest
-python -m pytest
-```
-
-## Credential safety
-
-Keep `credentials.enc` and your operating-system account private. The encrypted file is ignored by Git, and the encryption key is kept in the OS keyring. Anyone with access to both the encrypted file and your unlocked keyring can recover the credentials. Revoke the App Password in your Google Account if it was exposed or you no longer use it.
+On first app launch, enter a Gmail address and Google App Password (not your normal password). Enable IMAP first. Review classifications before deleting messages; this is a basic demonstration, not a security filter.
